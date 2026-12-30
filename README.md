@@ -38,16 +38,17 @@ A line in the report is a hint, not proof. Something outside Docker and Unraid m
 
 ## What has been tested
 
-This is a young plugin. A first check on a real Unraid 7.4.0 server with more than 40 containers worked for everything but VM folders. It also listed the data folder of an installed plugin as unused. Both are fixed since 2026.12.30a, and those fixes have only been tested in a sandbox.
+This is a young plugin. Every check in version 2026.12.30a has run on a real Unraid 7.4.0 server with more than 40 containers. Scheduled checks and their notifications have not been tried there yet.
 
 | Part | Testing so far |
 | --- | --- |
 | Docker networks, volumes and images | On a real server, and against a real Docker, with running and stopped containers |
 | Scheduled jobs, share settings, appdata folders | On a real server, and against made-up files in the format Unraid uses |
-| VM folders and ZFS datasets | Only against stand-ins for `virsh` and `zfs` |
+| VM folders and ZFS datasets | On a real server, and against stand-ins for `virsh` and `zfs` |
 | Notifications | Only that Unraid's notify script is called with the right text |
 | Installing | On a real server |
-| Updating and removing | With a copy of the installer's behavior, not in Unraid itself |
+| Updating | On a real server |
+| Removing | With a copy of the installer's behavior, not in Unraid itself |
 
 ## Requirements
 
