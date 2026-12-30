@@ -28,6 +28,7 @@ Every line says why it is there, and every part has a short note on how to clean
 
 - Networks that Docker or Unraid makes itself, such as `bridge` and `br0`.
 - Appdata folders named in a user script, a scheduled job, the `go` file or another plugin's settings. A tool that only a script uses looks unused to Docker. The report names these folders and what mentions them.
+- Appdata folders with the same name as an installed plugin, as some plugins keep their data there.
 - Scheduled jobs that test whether their program exists before starting it.
 - Scheduled jobs that point to `/mnt/disks` or `/mnt/remotes`, where a drive may just be unplugged.
 
@@ -37,15 +38,16 @@ A line in the report is a hint, not proof. Something outside Docker and Unraid m
 
 ## What has been tested
 
-This is a first version. It has not run on a real Unraid server yet.
+This is a young plugin. A first check on a real Unraid 7.4.0 server with more than 40 containers worked for everything but VM folders. It also listed the data folder of an installed plugin as unused. Both are fixed since 2026.12.30a, and those fixes have only been tested in a sandbox.
 
 | Part | Testing so far |
 | --- | --- |
-| Docker networks, volumes and images | Against a real Docker, with running and stopped containers |
-| Scheduled jobs, share settings, appdata folders | Against made-up files in the format Unraid uses |
+| Docker networks, volumes and images | On a real server, and against a real Docker, with running and stopped containers |
+| Scheduled jobs, share settings, appdata folders | On a real server, and against made-up files in the format Unraid uses |
 | VM folders and ZFS datasets | Only against stand-ins for `virsh` and `zfs` |
 | Notifications | Only that Unraid's notify script is called with the right text |
-| Installing, updating and removing | With a copy of the installer's behavior, not in Unraid itself |
+| Installing | On a real server |
+| Updating and removing | With a copy of the installer's behavior, not in Unraid itself |
 
 ## Requirements
 
@@ -93,6 +95,10 @@ Press **Keep** beside it. If a container or virtual machine uses it, please open
 
 The line below it gives the reason. For Docker, check that the Docker tab still opens. If containers were being updated at that moment, wait a minute and press **Check now**.
 
+### The report says that a location does not exist
+
+Unraid's setting for VM storage or appdata names a pool that was renamed or removed. The report then looks for the share of the same name under `/mnt/user` and tells you. Correct the setting in **Settings**, **VM Manager** or **Docker**.
+
 ### A removed user script is still scheduled
 
 Open **Settings**, **User Scripts** and press **Apply**. That writes the schedule again with only the scripts that exist.
@@ -117,7 +123,7 @@ Removing the plugin also removes its settings, its schedule and the list of thin
 Build with a version of your choice, or leave it out to use today's date:
 
 ```bash
-./build.sh 2026.12.30
+./build.sh 2026.12.30a
 ```
 
 There are two sets of tests:

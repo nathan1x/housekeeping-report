@@ -189,6 +189,14 @@ function hk_check_images(): array {
 // The same folder has a path through /mnt/user and one through its pool: compare what comes after /mnt/<name>/
 function hk_rel(string $p): string { return trim(preg_replace('#^/mnt/[^/]+/#', '', preg_replace('#/+#', '/', $p)), '/'); }
 
+// Where a location in Unraid's settings really is: the setting can still name a pool that was renamed or removed
+function hk_place(string $base, string $what): array {
+    if (is_dir($base)) return [$base, ''];
+    $now = '/mnt/user/' . hk_rel($base);
+    if (!is_dir($now)) throw new HkFail("Unraid's $what, $base, does not exist.");
+    return [$now, "Unraid's $what is set to $base, which does not exist. Checked $now instead."];
+}
+
 // Folders right under $base, with ZFS datasets that are not mounted
 function hk_children(string $base): array {
     $real = realpath($base);
@@ -222,6 +230,7 @@ function hk_check_appdata(): array {
     $cfg = hk_ini('/boot/config/docker.cfg');
     $base = rtrim($cfg['DOCKER_APP_CONFIG_PATH'] ?? '', '/');
     if ($base === '' || !str_contains(substr($base, 5), '/')) throw new HkSkip('Unraid has no default appdata location set.');
+    [$base, $moved] = hk_place($base, 'default appdata location');
     $rel = hk_rel($base); $used = [];
     $under = function (string $p) use ($rel): string { $r = hk_rel($p); return str_starts_with($p, '/mnt/') && str_starts_with($r, "$rel/") ? explode('/', substr($r, strlen($rel) + 1))[0] : ''; };
     foreach ($containers as $c) foreach ($c['Mounts'] ?? [] as $m) if (($m['Type'] ?? '') === 'bind') $used[$under($m['Source'])] = 1;
@@ -237,15 +246,18 @@ function hk_check_appdata(): array {
         $x = @simplexml_load_file($f);
         if ($x) foreach ($x->Config as $c) if ((string)$c['Type'] === 'Path' && ($n = $under(trim((string)$c))) !== '') $templates[$n] ??= basename($f);
     }
+    // a plugin can keep its data in an appdata folder with its own name
+    $plugins = array_map(fn($f) => strtolower(basename($f, '.plg')), glob('/boot/config/plugins/*.plg') ?: []);
     $items = []; $named = [];
     foreach (hk_children($base) as $n => $f) {
         $n = (string)$n;
         if (isset($used[$n])) continue;
+        if (in_array(strtolower($n), $plugins, true)) { $named[] = "$n (installed plugin of that name)"; continue; }
         foreach ($texts as $file => $t)
             if (preg_match('#/mnt/[^/\s]+/' . preg_quote("$rel/$n", '#') . '(?![\w.-])#', $t)) { $named[] = "$n (" . (basename($file) === 'script' ? 'user script ' . basename(dirname($file)) : basename($file)) . ')'; continue 2; }
         $items[] = hk_folder_item("appdata:$n", $n, $f, 'No container uses it' . (isset($templates[$n]) ? ". Belonged to the removed container of template $templates[$n]" : ''));
     }
-    return [$items, $named ? 'Left out, because something other than a container names them: ' . implode(', ', $named) . '.' : ''];
+    return [$items, trim($moved . ($named ? ' Left out, because something other than a container seems to use them: ' . implode(', ', $named) . '.' : ''))];
 }
 
 function hk_check_vms(): array {
@@ -254,6 +266,7 @@ function hk_check_vms(): array {
     if (($cfg['SERVICE'] ?? '') !== 'enable') throw new HkSkip('Virtual machines are turned off.');
     $base = rtrim($cfg['DOMAINDIR'] ?? '', '/');
     if ($base === '' || !str_contains(substr($base, 5), '/')) throw new HkSkip('Unraid has no VM storage location set.');
+    [$base, $moved] = hk_place($base, 'default VM storage path');
     $rel = hk_rel($base); $used = [];
     foreach (hk_lines(['virsh', 'list', '--all', '--name'], 20) as $vm) {
         $used[strtolower($vm)] = 1;
@@ -263,7 +276,7 @@ function hk_check_vms(): array {
     }
     $items = [];
     foreach (hk_children($base) as $n => $f) if (!isset($used[strtolower((string)$n)])) $items[] = hk_folder_item("vm:$n", (string)$n, $f, 'No VM has this name or a disk in it');
-    return [$items, ''];
+    return [$items, $moved . ($moved !== '' ? ' It can be corrected in Settings > VM Manager.' : '')];
 }
 
 // ---- report ----

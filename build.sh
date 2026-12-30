@@ -9,6 +9,9 @@ cat <<X
 <PLUGIN name="$N" author="nathan1x" version="$V" launch="Settings/HousekeepingReport" icon="list-alt" pluginURL="https://raw.githubusercontent.com/nathan1x/housekeeping-report/main/$N.plg" min="6.12.0">
 <CHANGES>
 ###$V
+- VM folders are found when Unraid's VM storage path still names a pool that is gone, and the report says so.
+- Appdata folders with the name of an installed plugin are no longer listed: plugins keep data there.
+###2026.12.30
 - First version: a read-only report of leftover scheduled jobs, share settings, Docker networks, volumes and images, appdata folders and VM folders.
 </CHANGES>
 X
